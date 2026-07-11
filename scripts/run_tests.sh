@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-$ROOT_DIR/.venv/bin/python}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.14}"
-TEST_LABELS="${*:-eggs myapp}"
+TEST_LABELS="${*:-eggs}"
 
 run_with_uv() {
   if ! command -v uv >/dev/null 2>&1; then

@@ -14,24 +14,28 @@
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-slate-100 min-h-screen p-4 md:p-8">
-    <main class="max-w-6xl mx-auto space-y-6">
+<body class="{% block body_class %}bg-slate-100 min-h-screen overflow-x-hidden p-4 md:p-8{% endblock %}">
+    <main class="{% block main_class %}max-w-6xl mx-auto space-y-6{% endblock %}">
+        {% block topbar %}
         <div class="flex justify-end">
             {% include "includes/theme_toggle.html" %}
         </div>
+        {% endblock %}
         {% block header %}{% endblock %}
 
-        {% if messages %}
-            <div class="space-y-2">
-                {% for message in messages %}
-                    <div class="rounded-xl border px-4 py-3 text-sm {% if message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-700{% else %}bg-red-50 border-red-200 text-red-700{% endif %}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
+        <div class="{% block content_class %}space-y-6{% endblock %}" data-dashboard-sidebar-lock>
+            {% if messages %}
+                <div class="space-y-2">
+                    {% for message in messages %}
+                        <div class="rounded-xl border px-4 py-3 text-sm {% if message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-700{% else %}bg-red-50 border-red-200 text-red-700{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
-        {% block content %}{% endblock %}
+            {% block content %}{% endblock %}
+        </div>
     </main>
 </body>
 </html>

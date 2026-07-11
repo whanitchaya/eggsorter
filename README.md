@@ -50,7 +50,6 @@ The project uses a conventional Django architecture:
 
 - `eggsorter` is the Django project package. It owns settings, URL bootstrap, WSGI/ASGI entrypoints, environment parsing, and logging configuration.
 - `eggs` is the primary domain app. It owns egg, coop, profile, and import history models; forms; views; dashboard services; admin configuration; templates; tests; and management commands.
-- `myapp` is a small secondary app currently containing minimal placeholder/home code.
 - SQLite is the default development database. `DATABASE_URL` can switch the app to PostgreSQL or another database supported by `dj-database-url`.
 - WhiteNoise serves collected static assets in production.
 - Gunicorn is the production WSGI server.
@@ -91,6 +90,7 @@ Operational flow:
 │   ├── management/commands/        # CSV, Modbus, and dev-admin commands
 │   ├── migrations/                 # Database migrations
 │   ├── templates/                  # HTML templates
+│   ├── templatetags/               # Shared dashboard navigation template tags
 │   ├── admin.py                    # Django admin setup
 │   ├── constants.py                # Egg size and dashboard constants
 │   ├── forms.py                    # Django forms
@@ -107,11 +107,9 @@ Operational flow:
 │   ├── asgi.py
 │   └── wsgi.py
 ├── logs/                           # Runtime logs; contents ignored except .gitkeep
-├── myapp/                          # Secondary placeholder app
 ├── scripts/
 │   ├── check_project.sh            # Compile and test helper
 │   └── run_tests.sh                # Django test helper
-├── tests/                          # Placeholder for future integration tests
 ├── manage.py
 └── requirements.txt
 ```
@@ -333,6 +331,21 @@ Egg dashboard:
 - Displays paginated egg rows.
 - Supports filtering by search text, egg size, and coop.
 - Shows total egg count, filtered count, large egg count, coop count, size summary, recent large eggs, and recent import batches.
+- Shares a Thai-language navigation sidebar with the home dashboard.
+- Uses a collapsible, icon-only desktop state that is saved in browser storage.
+- Uses an accessible mobile drawer with backdrop, Escape-key close behavior, and focus restoration.
+
+Home dashboard:
+
+- URL: `/home/`
+- Summarizes the latest SD-card data by egg size, tray count, average weight, total weight, and percentage.
+- Uses the same responsive sidebar and mobile top bar as the egg dashboard.
+
+Theme behavior:
+
+- Supports light and dark themes, defaulting to the operating-system preference when no choice has been saved.
+- Saves the selected theme in browser storage when storage is available.
+- Uses shared dark-theme color tokens for dashboard surfaces, borders, text, controls, and charts.
 
 Egg size model:
 
@@ -474,14 +487,13 @@ Development infrastructure now includes:
 
 - `logs/` for runtime logs.
 - `debug/` for local debugging notes and artifacts.
-- `tests/` for future integration tests and cross-app helpers.
 - `scripts/run_tests.sh` for repeatable test execution.
 - `scripts/check_project.sh` for syntax compilation plus tests.
 - `eggsorter/env.py` for centralized environment parsing.
 - `eggsorter/logging_config.py` for centralized logging.
 - `deploy/render.yaml.example` for future Render deployment setup.
 
-Use `debug/` for temporary local artifacts. Git ignores debug contents except the placeholder README and `.gitkeep`.
+Use `debug/` for temporary local artifacts. Git ignores debug contents except the workspace README.
 
 Use `logs/app.log` for local application logs. Git ignores log contents except `logs/.gitkeep`.
 
@@ -492,7 +504,7 @@ Use `logs/app.log` for local application logs. Git ignores log contents except `
 Executed checks:
 
 ```bash
-python3 -m compileall eggs eggsorter myapp manage.py
+python3 -m compileall eggs eggsorter manage.py
 ```
 
 Result:
@@ -504,30 +516,24 @@ Passed. All project Python modules compiled successfully.
 ```bash
 uv run --isolated --no-project --python 3.14 \
   --with-requirements requirements.txt \
-  python manage.py test eggs myapp
+  python manage.py test eggs
 ```
 
 Result:
 
 ```text
-Ran 13 tests in 1.418s
+Ran 23 tests
 OK
 System check identified no issues (0 silenced).
 ```
 
-After the infrastructure changes:
+Project verification helper:
 
 ```bash
 ./scripts/check_project.sh
 ```
 
-Result:
-
-```text
-Ran 13 tests in 1.440s
-OK
-System check identified no issues (0 silenced).
-```
+This compiles the project modules and runs the `eggs` test suite. It uses the configured local Python when compatible and otherwise falls back to an isolated `uv` Python 3.14 environment.
 
 Migration drift check:
 
@@ -587,7 +593,7 @@ Not fully covered by automated tests:
 
 2. The base system Python is `Python 3.10.12` and does not have Django installed. The project pins Django 6, so use Python 3.12+ or `uv --python 3.14`.
 
-3. Running `uv` inside the repo can detect the broken `.venv`. The provided `scripts/run_tests.sh` avoids this by running `uv` from `/tmp` with explicit app test labels when the local venv is not usable.
+3. Running `uv` inside the repo can detect the broken `.venv`. The provided `scripts/run_tests.sh` avoids this by running `uv` from `/tmp` with an explicit app test label when the local venv is not usable.
 
 4. `python manage.py check --deploy` reports security warnings with default local settings. This is expected for development and must be fixed through production environment variables before public deployment.
 
@@ -607,10 +613,13 @@ Generic production build:
 
 `build.sh` performs:
 
-1. `pip` upgrade.
-2. Dependency installation from `requirements.txt`.
-3. Static file collection.
-4. Database migrations.
+1. Selects `PYTHON_BIN` (default `python3`) when it is Python 3.12 or newer.
+2. Upgrades `pip` and installs dependencies from `REQUIREMENTS_FILE` (default `requirements.txt`).
+3. Falls back to an isolated `uv` Python environment when the configured Python is missing or too old.
+4. Creates the generated `staticfiles/` and `media/` directories.
+5. Collects static files and runs database migrations.
+
+The fallback Python version defaults to 3.14 and can be changed with `PYTHON_VERSION`.
 
 Production start command:
 

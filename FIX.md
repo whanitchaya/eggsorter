@@ -54,6 +54,10 @@ Refactor the Egg Sorter Django project so it performs better on larger data, is 
 - Removed duplicated HTML head/font/Tailwind/message layout from individual templates.
 - Added pagination controls and filter inputs to the dashboard UI.
 - Improved profile links with `rel="noopener noreferrer"` for external websites.
+- Added a reusable dashboard navigation template tag and shared sidebar partial.
+- Replaced duplicated dashboard header links with Thai-language sidebar navigation.
+- Added a persistent collapsible desktop sidebar and an accessible mobile drawer.
+- Expanded shared dark-theme tokens and made browser-storage access fail safely.
 
 ## Dashboard Simplification
 
@@ -66,6 +70,7 @@ Refactor the Egg Sorter Django project so it performs better on larger data, is 
 - Removed the egg-code column from the main dashboard table.
 - Kept egg codes in the database for admin/import/search workflows.
 - Updated dashboard copy so users only need to choose coop and egg size when saving a new item.
+- Updated the home dashboard to extend the shared base layout and use the same responsive navigation shell.
 
 ## Deployment And Security
 
@@ -79,6 +84,9 @@ Refactor the Egg Sorter Django project so it performs better on larger data, is 
   - `SECURE_HSTS_INCLUDE_SUBDOMAINS`
   - `SECURE_HSTS_PRELOAD`
 - Updated `.env.example` with those production security flags.
+- Removed the unused placeholder `myapp` application and empty top-level test package.
+- Updated build and test helpers to target the active `eggs` app only.
+- Added a Python 3.12+ compatibility check and isolated `uv` fallback to `build.sh`.
 
 ## Tests
 
@@ -87,6 +95,7 @@ Refactor the Egg Sorter Django project so it performs better on larger data, is 
 - Existing tests were kept.
 - Added dashboard pagination coverage.
 - Added dashboard search/size filter coverage.
+- Updated dashboard rendering assertions for the localized shared navigation.
 
 ## New Files
 
@@ -96,6 +105,8 @@ Refactor the Egg Sorter Django project so it performs better on larger data, is 
 - `eggs/constants.py`
 - `eggs/services.py`
 - `eggs/templates/base.html`
+- `eggs/templates/includes/dashboard_sidebar.html`
+- `eggs/templatetags/dashboard_nav.py`
 - `eggs/migrations/0005_alter_egg_options_egg_egg_created_at_idx_and_more.py`
 
 ## Behavior Notes
@@ -124,7 +135,7 @@ Verified during refactor:
 ```text
 manage.py check: passed
 makemigrations --check --dry-run: passed
-manage.py test: 12 tests passed
+manage.py test: 23 tests passed
 ```
 
 Note: tests may show a WhiteNoise warning if `staticfiles/` has not been created yet. It is generated during deploy by `python manage.py collectstatic --no-input`.
@@ -134,6 +145,5 @@ Note: tests may show a WhiteNoise warning if `staticfiles/` has not been created
 [Overview](#overview)
 
 - Replace Tailwind CDN with a compiled static CSS pipeline for production.
-- Remove the unused `myapp` app if it is not planned for a real feature.
 - Move Modbus server settings in `run_modbus_server.py` to command arguments and structured logging.
 - Add date range filters and CSV export to the dashboard when reporting requirements grow.

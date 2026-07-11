@@ -1,0 +1,283 @@
+<div class="dashboard-sidebar-backdrop fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-[2px]" data-dashboard-sidebar-backdrop aria-hidden="true"></div>
+
+<aside
+    class="dashboard-sidebar fixed inset-y-0 left-0 z-40 flex w-[var(--dashboard-sidebar-mobile-width)] flex-col overflow-visible border-r border-white/10 bg-slate-950/95 text-slate-100 lg:sticky lg:top-0 lg:h-dvh lg:w-[var(--dashboard-sidebar-width)]"
+    aria-label="Dashboard navigation"
+    data-dashboard-sidebar-panel
+>
+    <div class="dashboard-sidebar-header flex h-[4.5rem] items-center gap-3 border-b border-white/10 px-3">
+        <div class="dashboard-sidebar-mark inline-flex h-8 w-8 flex-none items-center justify-center rounded-md bg-amber-500 text-[0.7rem] font-semibold text-slate-950">
+            ES
+        </div>
+        <div class="dashboard-sidebar-brand-text min-w-0 flex-1">
+            <p class="text-[0.72rem] font-semibold leading-none text-white">Egg Sorter</p>
+            {% if page_title %}
+                <h1 class="mt-1 break-words text-[0.78rem] font-medium leading-tight text-slate-400">
+                    {{ page_title }}
+                </h1>
+            {% endif %}
+        </div>
+
+        <button
+            type="button"
+            class="dashboard-sidebar-collapse hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 lg:inline-flex"
+            aria-label="ย่อแถบด้านข้าง"
+            aria-expanded="true"
+            data-sidebar-action="collapse"
+        >
+            <svg class="dashboard-sidebar-collapse-icon h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M10 6L16 12L10 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M5 5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+
+        <button
+            type="button"
+            class="dashboard-sidebar-mobile-close inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 lg:hidden"
+            aria-label="ปิดเมนูนำทาง"
+            data-sidebar-action="close"
+        >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+    </div>
+
+    <nav class="dashboard-sidebar-primary-nav shrink-0 px-2 py-3" aria-label="Primary">
+        <ul class="space-y-1">
+            {% for item in nav_items %}
+                <li>
+                    <a
+                        href="{{ item.url }}"
+                        class="dashboard-sidebar-link group relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium leading-tight text-slate-300 transition hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 {% if item.is_active %}dashboard-sidebar-link-active text-white{% endif %}"
+                        {% if item.is_active %}aria-current="page"{% endif %}
+                        aria-label="{{ item.aria_label }}"
+                        data-sidebar-action="navigate"
+                        data-tooltip="{{ item.label }}"
+                    >
+                        <span class="dashboard-sidebar-icon {% if item.is_active %}dashboard-sidebar-icon-active{% endif %}">
+                            {{ item.icon }}
+                        </span>
+                        <span class="dashboard-sidebar-link-text min-w-0 flex-1">{{ item.label }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    <div class="dashboard-sidebar-spacer min-h-3 flex-1" aria-hidden="true"></div>
+
+    <div class="dashboard-sidebar-footer border-t border-white/10 px-2 py-3">
+        <nav aria-label="Utility">
+            <ul class="space-y-1">
+                {% for item in utility_items %}
+                    <li>
+                        <a
+                            href="{{ item.url }}"
+                            class="dashboard-sidebar-link group relative flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium leading-tight text-slate-300 transition hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 {% if item.is_active %}dashboard-sidebar-link-active text-white{% endif %}"
+                            {% if item.is_active %}aria-current="page"{% endif %}
+                            aria-label="{{ item.aria_label }}"
+                            data-sidebar-action="navigate"
+                            data-tooltip="{{ item.label }}"
+                        >
+                            <span class="dashboard-sidebar-icon {% if item.is_active %}dashboard-sidebar-icon-active{% endif %}">
+                                {{ item.icon }}
+                            </span>
+                            <span class="dashboard-sidebar-link-text min-w-0 flex-1">{{ item.label }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+
+                <li>
+                    <div class="dashboard-sidebar-footer-action flex min-h-11 items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium leading-tight text-slate-300">
+                        <span class="dashboard-sidebar-footer-label min-w-0 flex-1">รูปลักษณ์</span>
+                        {% include "includes/theme_toggle.html" %}
+                    </div>
+                </li>
+
+                <li>
+                    <form method="post" action="{{ logout_url }}">
+                        {% csrf_token %}
+                        <button
+                            type="submit"
+                            class="dashboard-sidebar-logout group relative flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium leading-tight text-slate-300 transition hover:bg-red-500/10 hover:text-red-200 focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                            data-sidebar-action="navigate"
+                            aria-label="ออกจากระบบ"
+                            data-tooltip="ออกจากระบบ"
+                        >
+                            <span class="dashboard-sidebar-icon">
+                                <svg class="dashboard-sidebar-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M10 6H6V18H10M14 8L18 12L14 16M18 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                            <span class="dashboard-sidebar-link-text min-w-0 flex-1">ออกจากระบบ</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</aside>
+
+<script>
+    (function () {
+        const root = document.documentElement;
+        const sidebar = document.querySelector("[data-dashboard-sidebar-panel]");
+        const backdrop = document.querySelector("[data-dashboard-sidebar-backdrop]");
+        const desktopToggle = sidebar ? sidebar.querySelector("[data-sidebar-action='collapse']") : null;
+        const mobileClose = sidebar ? sidebar.querySelector("[data-sidebar-action='close']") : null;
+        const mobileOpen = document.querySelector("[data-sidebar-action='open']");
+        const navLinks = sidebar ? sidebar.querySelectorAll("[data-sidebar-action='navigate']") : [];
+        const lockTargets = document.querySelectorAll("[data-dashboard-sidebar-lock]");
+        const storageKey = "egg-sorter-sidebar";
+
+        if (!sidebar || !backdrop || !desktopToggle) {
+            return;
+        }
+
+        function safeStorage() {
+            try {
+                return window.localStorage;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function isDesktop() {
+            return window.matchMedia("(min-width: 1024px)").matches;
+        }
+
+        function getStoredState() {
+            const storage = safeStorage();
+            if (!storage) {
+                return "expanded";
+            }
+
+            try {
+                return storage.getItem(storageKey) || "expanded";
+            } catch (error) {
+                return "expanded";
+            }
+        }
+
+        function saveDesktopState(state) {
+            const storage = safeStorage();
+            if (!storage) {
+                return;
+            }
+
+            try {
+                storage.setItem(storageKey, state);
+            } catch (error) {}
+        }
+
+        function syncDesktopState(state) {
+            const nextState = state === "collapsed" && isDesktop() ? "collapsed" : "expanded";
+            root.dataset.dashboardSidebar = nextState;
+            desktopToggle.setAttribute("aria-expanded", nextState === "expanded" ? "true" : "false");
+            desktopToggle.setAttribute("aria-label", nextState === "expanded" ? "ย่อแถบด้านข้าง" : "ขยายแถบด้านข้าง");
+        }
+
+        function setTargetLock(target, locked) {
+            if (!target) {
+                return;
+            }
+
+            if (locked) {
+                if (!target.dataset.prevAriaHidden) {
+                    target.dataset.prevAriaHidden = target.getAttribute("aria-hidden") || "";
+                }
+                target.setAttribute("aria-hidden", "true");
+                if ("inert" in target) {
+                    target.inert = true;
+                }
+            } else {
+                const previous = target.dataset.prevAriaHidden;
+                if (previous) {
+                    target.setAttribute("aria-hidden", previous);
+                } else {
+                    target.removeAttribute("aria-hidden");
+                }
+                delete target.dataset.prevAriaHidden;
+                if ("inert" in target) {
+                    target.inert = false;
+                }
+            }
+        }
+
+        function setDrawer(open, focusReturnTarget) {
+            root.dataset.dashboardSidebarMobile = open ? "open" : "closed";
+            if (open) {
+                document.body.style.overflow = "hidden";
+                lockTargets.forEach((target) => setTargetLock(target, true));
+                if (mobileClose) {
+                    mobileClose.focus({ preventScroll: true });
+                }
+                if (backdrop) {
+                    backdrop.setAttribute("aria-hidden", "false");
+                }
+            } else {
+                document.body.style.overflow = "";
+                lockTargets.forEach((target) => setTargetLock(target, false));
+                if (backdrop) {
+                    backdrop.setAttribute("aria-hidden", "true");
+                }
+                if (focusReturnTarget && typeof focusReturnTarget.focus === "function") {
+                    focusReturnTarget.focus({ preventScroll: true });
+                }
+            }
+        }
+
+        syncDesktopState(getStoredState());
+        root.dataset.dashboardSidebarMobile = "closed";
+        setDrawer(false);
+
+        desktopToggle.addEventListener("click", function () {
+            const current = root.dataset.dashboardSidebar || "expanded";
+            const next = current === "collapsed" ? "expanded" : "collapsed";
+            saveDesktopState(next);
+            syncDesktopState(next);
+        });
+
+        if (mobileOpen) {
+            mobileOpen.addEventListener("click", function () {
+                setDrawer(true, mobileOpen);
+            });
+        }
+
+        if (mobileClose) {
+            mobileClose.addEventListener("click", function () {
+                setDrawer(false, mobileOpen || mobileClose);
+            });
+        }
+
+        if (backdrop) {
+            backdrop.addEventListener("click", function () {
+                setDrawer(false, mobileOpen || mobileClose);
+            });
+        }
+
+        navLinks.forEach((link) => {
+            link.addEventListener("click", function () {
+                if (!isDesktop()) {
+                    setDrawer(false, mobileOpen || mobileClose);
+                }
+            });
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && root.dataset.dashboardSidebarMobile === "open") {
+                setDrawer(false, mobileOpen || mobileClose);
+            }
+        });
+
+        window.addEventListener("resize", function () {
+            if (isDesktop()) {
+                setDrawer(false);
+                syncDesktopState(root.dataset.dashboardSidebar || getStoredState());
+            } else {
+                root.dataset.dashboardSidebar = "expanded";
+            }
+        });
+    })();
+</script>
