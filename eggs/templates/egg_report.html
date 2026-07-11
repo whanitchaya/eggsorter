@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}รายงานข้อมูลไข่ไก่{% endblock %}
+
+{% block header %}
+<header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide">Egg Sorter Dashboard</p>
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">รายงานสรุปข้อมูลไข่ไก่ในฟาร์ม</h1>
+            <p class="text-sm text-slate-500 mt-1">ดูภาพรวม บันทึกไข่ใหม่ และตรวจสอบรายการล่าสุดได้ในหน้าเดียว</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'modbus' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">Modbus RS485</a>
+            <a href="{% url 'profile' %}" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm transition-all shadow-sm">โปรไฟล์ของฉัน</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">ออกจากระบบ</button>
+            </form>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-sm text-slate-500">ไข่ทั้งหมด</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1">{{ total_eggs }}</p>
+        <p class="text-xs text-slate-400 mt-1">ฟองที่บันทึกในระบบ</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-sm text-slate-500">ไข่ฟองใหญ่</p>
+        <p class="text-3xl font-bold text-emerald-700 mt-1">{{ big_egg_count }}</p>
+        <p class="text-xs text-slate-400 mt-1">เบอร์ 0, 1 และ 2</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <p class="text-sm text-slate-500">เล้าในระบบ</p>
+        <p class="text-3xl font-bold text-amber-600 mt-1">{{ coop_count }}</p>
+        <p class="text-xs text-slate-400 mt-1">จัดการเพิ่มได้ใน Admin</p>
+    </div>
+</section>
+
+<section class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
+    <aside class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-lg font-bold text-slate-800">บันทึกไข่ไก่ใหม่</h2>
+            <p class="text-sm text-slate-500 mt-1 mb-4">เลือกเล้าและเบอร์ไข่ ระบบจะสร้างรหัสให้อัตโนมัติ</p>
+
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">มาจากเล้า</label>
+                    {{ egg_form.coop }}
+                    {% for error in egg_form.coop.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">ขนาด/เบอร์ไข่</label>
+                    {{ egg_form.size }}
+                    {% for error in egg_form.size.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-all">บันทึกรายการ</button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h3 class="text-sm font-semibold text-slate-700 mb-3">สรุปตามเบอร์ไข่</h3>
+            <div class="space-y-2">
+                {% for item in size_summary %}
+                    <div class="flex items-center justify-between text-sm bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                        <span class="text-slate-600">เบอร์ {{ item.size }}</span>
+                        <span class="font-semibold text-slate-800">{{ item.total }} ฟอง</span>
+                    </div>
+                {% empty %}
+                    <p class="text-sm text-slate-400">ยังไม่มีข้อมูลสำหรับสรุป</p>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800">รายการไข่ล่าสุด</h2>
+                <p class="text-sm text-slate-500">พบ {{ filtered_egg_count }} รายการ แสดงทีละ {{ page_obj.paginator.per_page }} รายการ</p>
+            </div>
+            <a href="/admin/eggs/egg/" class="text-sm font-semibold text-amber-600 hover:text-amber-700">จัดการแบบละเอียดใน Admin</a>
+        </div>
+
+        <form method="get" class="grid grid-cols-1 md:grid-cols-[1fr_160px_180px_auto] gap-3 mb-4">
+            {{ filter_form.q }}
+            {{ filter_form.size }}
+            {{ filter_form.coop }}
+            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white font-medium py-2.5 px-4 rounded-lg text-sm">ค้นหา</button>
+        </form>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-sm text-left text-slate-600">
+                <thead class="text-xs text-white uppercase bg-amber-500">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">มาจากเล้า</th>
+                        <th class="px-5 py-3 font-semibold">ขนาด/เบอร์ไข่</th>
+                        <th class="px-5 py-3 font-semibold">วันที่บันทึก</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                    {% for egg in all_eggs %}
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-5 py-4">{{ egg.coop.name|default:"- ไม่ระบุเล้า -" }}</td>
+                            <td class="px-5 py-4"><span class="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-1 rounded border border-slate-200">{{ egg.get_size_display }}</span></td>
+                            <td class="px-5 py-4 text-slate-500 text-xs">{{ egg.created_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="px-5 py-8 text-center text-slate-400 bg-slate-50">ยังไม่มีข้อมูลไข่ไก่ในระบบ</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm">
+                <p class="text-slate-500">หน้า {{ page_obj.number }} จาก {{ page_obj.paginator.num_pages }}</p>
+                <div class="flex items-center gap-2">
+                    {% if page_obj.has_previous %}
+                        <a class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.size %}&size={{ request.GET.size }}{% endif %}{% if request.GET.coop %}&coop={{ request.GET.coop }}{% endif %}">ก่อนหน้า</a>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <a class="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.size %}&size={{ request.GET.size }}{% endif %}{% if request.GET.coop %}&coop={{ request.GET.coop }}{% endif %}">ถัดไป</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-lg font-bold text-slate-800 mb-3">ไข่ฟองใหญ่ล่าสุด</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {% for egg in big_eggs %}
+                <div class="flex items-center justify-between gap-3 text-sm bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <div>
+                        <p class="font-semibold text-slate-800">{{ egg.coop.name|default:"ไม่ระบุเล้า" }}</p>
+                        <p class="text-xs text-slate-500">{{ egg.created_at|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2 py-1 rounded border border-emerald-200">{{ egg.get_size_display }}</span>
+                </div>
+            {% empty %}
+                <p class="text-sm text-slate-400">ยังไม่มีข้อมูลไข่ไก่คัดเกรดฟองใหญ่</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 class="text-lg font-bold text-slate-800">ประวัติการนำเข้าล่าสุด</h2>
+            <a href="{% url 'modbus' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">ตั้งค่า Modbus</a>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-sm text-left text-slate-600">
+                <thead class="text-xs text-white uppercase bg-slate-700">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">เวลา</th>
+                        <th class="px-5 py-3 font-semibold">สถานะ</th>
+                        <th class="px-5 py-3 font-semibold">สำเร็จ</th>
+                        <th class="px-5 py-3 font-semibold">ผิดพลาด</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 bg-white">
+                    {% for import_batch in recent_imports %}
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-5 py-4 text-xs text-slate-500">{{ import_batch.imported_at|date:"d/m/Y H:i" }}</td>
+                            <td class="px-5 py-4">{{ import_batch.get_status_display }}</td>
+                            <td class="px-5 py-4 text-emerald-700 font-semibold">{{ import_batch.created_count }}</td>
+                            <td class="px-5 py-4 text-red-600">{{ import_batch.error_count }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 bg-slate-50">ยังไม่มีประวัติการนำเข้า</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

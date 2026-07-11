@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}เกี่ยวกับเรา - Egg Sorter{% endblock %}
+
+{% block content %}
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="bg-emerald-700 text-white px-6 py-16 md:px-10">
+        <h1 class="text-3xl md:text-4xl font-bold">เกี่ยวกับ Egg Sorter</h1>
+        <p class="text-emerald-50 mt-3 max-w-2xl">ระบบจัดการและติดตามข้อมูลไข่ไก่จากฟาร์มถึงขั้นตอนคัดแยก เพื่อให้ทีมเห็นข้อมูลเร็วขึ้นและต่อยอดระบบอัตโนมัติได้ง่ายขึ้น</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-6">
+        <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+            <h2 class="font-semibold text-slate-800">ความสดใหม่</h2>
+            <p class="text-sm text-slate-500 mt-2">บันทึกข้อมูลเป็นรายการ ทำให้ย้อนดูประวัติและติดตามคุณภาพได้ชัดเจน</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+            <h2 class="font-semibold text-slate-800">มาตรฐานแม่นยำ</h2>
+            <p class="text-sm text-slate-500 mt-2">รองรับการคัดขนาดตามเบอร์ไข่และนำเข้าข้อมูลจาก Modbus RS485</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+            <h2 class="font-semibold text-slate-800">ต่อยอดง่าย</h2>
+            <p class="text-sm text-slate-500 mt-2">โครงสร้างใหม่แยก service, constants และ template layout เพื่อเพิ่มฟีเจอร์ในอนาคต</p>
+        </div>
+    </div>
+    <div class="p-6 pt-0">
+        <a href="{% url 'egg_report' %}" class="inline-flex bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-4 rounded-xl text-sm">กลับไป Dashboard</a>
+    </div>
+</section>
+{% endblock %}

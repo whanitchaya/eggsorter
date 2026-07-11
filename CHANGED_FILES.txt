@@ -1,0 +1,21 @@
+ไฟล์ที่แก้/เพิ่มเพื่อเตรียม deploy เว็บจริง
+
+แก้ไข:
+- eggsorter/settings.py
+- requirements.txt
+
+เพิ่ม:
+- build.sh
+- Procfile
+- .gitignore
+- .env.example
+- README_DEPLOY_TH.md
+
+ลบออกจาก zip ชุดแก้แล้ว:
+- venv/
+- .venv/
+- db.sqlite3
+- __pycache__/
+- __MACOSX/
+- .DS_Store
+- staticfiles/

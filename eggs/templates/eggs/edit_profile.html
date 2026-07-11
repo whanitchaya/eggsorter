@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}แก้ไขโปรไฟล์{% endblock %}
+
+{% block content %}
+<section class="min-h-[calc(100vh-4rem)] flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+        <h1 class="text-xl font-bold text-slate-800 mb-4">แก้ไขข้อมูลโปรไฟล์</h1>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col gap-4">
+            {% csrf_token %}
+            <div>
+                <label class="text-sm font-medium text-slate-600 block mb-1">ชื่อ-นามสกุล</label>
+                <input type="text" name="fullname" value="{{ form.fullname.value|default:'' }}" class="w-full border rounded-lg p-2 text-sm focus:outline-amber-500">
+                {% for error in form.fullname.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+            <div>
+                <label class="text-sm font-medium text-slate-600 block mb-1">รูปโปรไฟล์</label>
+                <input type="file" name="avatar" class="text-sm">
+                {% for error in form.avatar.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+            <div>
+                <label class="text-sm font-medium text-slate-600 block mb-1">ข้อมูลส่วนตัว (Bio)</label>
+                <textarea name="bio" rows="3" class="w-full border rounded-lg p-2 text-sm focus:outline-amber-500">{{ form.bio.value|default:'' }}</textarea>
+                {% for error in form.bio.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+            <div>
+                <label class="text-sm font-medium text-slate-600 block mb-1">เว็บไซต์</label>
+                <input type="url" name="website" value="{{ form.website.value|default:'' }}" class="w-full border rounded-lg p-2 text-sm focus:outline-amber-500">
+                {% for error in form.website.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
+            </div>
+
+            <div class="flex gap-2 mt-2">
+                <a href="{% url 'profile' %}" class="w-1/2 bg-slate-200 text-slate-700 text-center py-2 rounded-xl text-sm font-medium">ยกเลิก</a>
+                <button type="submit" class="w-1/2 bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-xl text-sm font-medium">บันทึกข้อมูล</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

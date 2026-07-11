@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Django runtime files
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+staticfiles/
+media/
+*.log
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+
+# Data exports/imports that may contain production data
+*.dump
+*.sql
+*.jsonl
+data.json
+exports/
+imports/
+
+# macOS / zip metadata
+.DS_Store
+__MACOSX/
+
+# Editor
+.vscode/
+.idea/

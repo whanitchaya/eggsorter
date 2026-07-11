@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Modbus RS485 - Egg Sorter{% endblock %}
+
+{% block header %}
+<header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide">Modbus RTU / RS485</p>
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">นำเข้าไข่จากเครื่องคัดแยก</h1>
+            <p class="text-sm text-slate-500 mt-1">ตั้งค่าการอ่าน holding register แล้วนำจำนวนที่เพิ่มขึ้นไปบันทึกเป็นรายการไข่</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'egg_report' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">กลับ Dashboard</a>
+            <a href="/admin/eggs/importbatch/" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm transition-all shadow-sm">ประวัติใน Admin</a>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 h-fit">
+        <h2 class="text-lg font-bold text-slate-800">ตั้งค่า RS485</h2>
+        <p class="text-sm text-slate-500 mt-1 mb-4">กรอกค่าตามคู่มือเครื่องหรือ PLC</p>
+
+        <form method="get" class="space-y-4">
+            <div>
+                <label class="text-sm font-medium text-slate-600 block mb-1">Serial port</label>
+                {{ form.port }}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Slave ID</label>
+                    {{ form.slave_id }}
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Baudrate</label>
+                    {{ form.baudrate }}
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Parity</label>
+                    {{ form.parity }}
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Stop bits</label>
+                    {{ form.stopbits }}
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Start register</label>
+                    {{ form.start_register }}
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Count</label>
+                    {{ form.count }}
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">Interval (วินาที)</label>
+                    {{ form.interval }}
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-600 block mb-1">เล้าไก่</label>
+                    {{ form.coop }}
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-all">สร้างคำสั่ง Modbus</button>
+        </form>
+    </div>
+
+    <div class="space-y-6">
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">คำสั่งสำหรับ Terminal</h2>
+                    <p class="text-sm text-slate-500">เปิดอีก Terminal หนึ่ง แล้วรันคำสั่งนี้คู่กับเว็บ Dashboard</p>
+                </div>
+                <code class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-slate-600">ls /dev/tty.*</code>
+            </div>
+            <pre class="bg-slate-900 text-slate-100 text-sm rounded-xl p-4 overflow-x-auto whitespace-pre-wrap"><code>{{ command }}</code></pre>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-600">
+                    <span class="font-semibold text-slate-800">ทดสอบครั้งเดียว:</span>
+                    เติม <code class="bg-white border border-slate-200 rounded px-1">--once</code> ท้ายคำสั่ง
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-600">
+                    <span class="font-semibold text-slate-800">นำเข้าค่าปัจจุบัน:</span>
+                    เติม <code class="bg-white border border-slate-200 rounded px-1">--import-current</code>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-lg font-bold text-slate-800 mb-3">Register Mapping</h2>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left text-slate-600">
+                    <thead class="text-xs text-white uppercase bg-slate-700">
+                        <tr>
+                            <th class="px-5 py-3 font-semibold">Register</th>
+                            <th class="px-5 py-3 font-semibold">ขนาดไข่</th>
+                            <th class="px-5 py-3 font-semibold">ช่วงน้ำหนัก</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+                        {% for row in register_rows %}
+                            <tr>
+                                <td class="px-5 py-4 font-semibold text-slate-900">{{ row.register }}</td>
+                                <td class="px-5 py-4">{{ row.size }}</td>
+                                <td class="px-5 py-4 text-slate-500">{{ row.weight }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+
+<section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+    <h2 class="text-lg font-bold text-slate-800 mb-3">ประวัติ Modbus ล่าสุด</h2>
+    <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-sm text-left text-slate-600">
+            <thead class="text-xs text-white uppercase bg-slate-700">
+                <tr>
+                    <th class="px-5 py-3 font-semibold">เวลา</th>
+                    <th class="px-5 py-3 font-semibold">แหล่งข้อมูล</th>
+                    <th class="px-5 py-3 font-semibold">สถานะ</th>
+                    <th class="px-5 py-3 font-semibold">สำเร็จ</th>
+                    <th class="px-5 py-3 font-semibold">ข้าม</th>
+                    <th class="px-5 py-3 font-semibold">ผิดพลาด</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+                {% for import_batch in modbus_imports %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-5 py-4 text-xs text-slate-500">{{ import_batch.imported_at|date:"d/m/Y H:i" }}</td>
+                        <td class="px-5 py-4 font-medium text-slate-800">{{ import_batch.source_name }}</td>
+                        <td class="px-5 py-4">{{ import_batch.get_status_display }}</td>
+                        <td class="px-5 py-4 text-emerald-700 font-semibold">{{ import_batch.created_count }}</td>
+                        <td class="px-5 py-4 text-slate-500">{{ import_batch.skipped_count }}</td>
+                        <td class="px-5 py-4 text-red-600">{{ import_batch.error_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="px-5 py-8 text-center text-slate-400 bg-slate-50">ยังไม่มีประวัติจาก Modbus RS485</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
