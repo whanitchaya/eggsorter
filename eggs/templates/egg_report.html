@@ -229,6 +229,27 @@
         const timeframeButtons = document.querySelectorAll(".egg-timeframe-button");
         let selectedTimeframe = timelineCanvas.dataset.timeframe || "week";
 
+        function getChartTheme() {
+            const isDark = document.documentElement.dataset.theme === "dark";
+            return isDark ? {
+                center: "#1d1c1b",
+                text: "#f4f1ea",
+                muted: "#a9aaa4",
+                grid: "#3b3b38",
+                accent: "#f59e0b",
+                fillStart: "rgba(245, 158, 11, 0.24)",
+                fillEnd: "rgba(245, 158, 11, 0)",
+            } : {
+                center: "#ffffff",
+                text: "#0f172a",
+                muted: "#64748b",
+                grid: "#e2e8f0",
+                accent: "#f59e0b",
+                fillStart: "rgba(245, 158, 11, 0.28)",
+                fillEnd: "rgba(245, 158, 11, 0)",
+            };
+        }
+
         function setupCanvas(canvas) {
             const ratio = window.devicePixelRatio || 1;
             const bounds = canvas.getBoundingClientRect();
@@ -249,6 +270,7 @@
             toggleEmpty(sizeCanvas, sizeEmpty, total === 0);
             if (!total) return;
 
+            const theme = getChartTheme();
             const { context, width, height } = setupCanvas(sizeCanvas);
             context.clearRect(0, 0, width, height);
             const radius = Math.min(width, height) * 0.34;
@@ -269,14 +291,14 @@
 
             context.beginPath();
             context.arc(centerX, centerY, radius * 0.52, 0, Math.PI * 2);
-            context.fillStyle = "#ffffff";
+            context.fillStyle = theme.center;
             context.fill();
-            context.fillStyle = "#0f172a";
+            context.fillStyle = theme.text;
             context.font = "700 20px Sarabun, sans-serif";
             context.textAlign = "center";
             context.textBaseline = "middle";
             context.fillText(total.toString(), centerX, centerY - 6);
-            context.fillStyle = "#94a3b8";
+            context.fillStyle = theme.muted;
             context.font = "500 11px Sarabun, sans-serif";
             context.fillText("ฟอง", centerX, centerY + 14);
 
@@ -286,7 +308,7 @@
                 const y = legendStartY + index * 24;
                 context.fillStyle = palette[index % palette.length];
                 context.fillRect(legendX, y - 7, 10, 10);
-                context.fillStyle = "#475569";
+                context.fillStyle = theme.muted;
                 context.font = "500 12px Sarabun, sans-serif";
                 context.textAlign = "left";
                 context.fillText(`${item.label} ${item.value}`, legendX + 18, y);
@@ -298,6 +320,7 @@
             toggleEmpty(timelineCanvas, timelineEmpty, points.length === 0 || total === 0);
             if (!points.length || total === 0) return;
 
+            const theme = getChartTheme();
             const { context, width, height } = setupCanvas(timelineCanvas);
             context.clearRect(0, 0, width, height);
             const padding = { top: 18, right: 18, bottom: 34, left: 42 };
@@ -306,10 +329,10 @@
             const maxValue = Math.max(...points.map((point) => point.value), 1);
             const xStep = points.length > 1 ? chartWidth / (points.length - 1) : 0;
 
-            context.strokeStyle = "#e2e8f0";
+            context.strokeStyle = theme.grid;
             context.lineWidth = 1;
             context.font = "500 11px Sarabun, sans-serif";
-            context.fillStyle = "#94a3b8";
+            context.fillStyle = theme.muted;
             context.textAlign = "right";
             context.textBaseline = "middle";
             for (let i = 0; i <= 3; i += 1) {
@@ -330,8 +353,8 @@
             }));
 
             const gradient = context.createLinearGradient(0, padding.top, 0, height - padding.bottom);
-            gradient.addColorStop(0, "rgba(245, 158, 11, 0.28)");
-            gradient.addColorStop(1, "rgba(245, 158, 11, 0)");
+            gradient.addColorStop(0, theme.fillStart);
+            gradient.addColorStop(1, theme.fillEnd);
             context.beginPath();
             coordinates.forEach((point, index) => {
                 if (index === 0) context.moveTo(point.x, point.y);
@@ -348,7 +371,7 @@
                 if (index === 0) context.moveTo(point.x, point.y);
                 else context.lineTo(point.x, point.y);
             });
-            context.strokeStyle = "#f59e0b";
+            context.strokeStyle = theme.accent;
             context.lineWidth = 3;
             context.lineJoin = "round";
             context.lineCap = "round";
@@ -357,14 +380,14 @@
             coordinates.forEach((point) => {
                 context.beginPath();
                 context.arc(point.x, point.y, 4, 0, Math.PI * 2);
-                context.fillStyle = "#ffffff";
+                context.fillStyle = theme.center;
                 context.fill();
-                context.strokeStyle = "#f59e0b";
+                context.strokeStyle = theme.accent;
                 context.lineWidth = 2;
                 context.stroke();
             });
 
-            context.fillStyle = "#64748b";
+            context.fillStyle = theme.muted;
             context.textAlign = "center";
             context.textBaseline = "top";
             coordinates.forEach((point, index) => {
@@ -426,6 +449,7 @@
             });
         });
         window.addEventListener("resize", function () { renderCharts(currentData); });
+        window.addEventListener("egg-sorter-theme-change", function () { renderCharts(currentData); });
         window.setInterval(refreshCharts, 10000);
     })();
 </script>
