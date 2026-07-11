@@ -16,6 +16,8 @@ urlpatterns = [
     # เส้นทางเดิมอื่น ๆ 
     path('profile/edit/', views.edit_profile_view, name='edit_profile'),
     path('about/', views.about_view, name='about'),
+    path('home/', views.home_dashboard_view, name='home_dashboard'),
     path('eggs/', views.egg_report_view, name='egg_report'),
+    path('eggs/chart-data/', views.egg_dashboard_chart_data_view, name='egg_dashboard_chart_data'),
     path('modbus/', views.modbus_view, name='modbus'),
 ]

@@ -6,6 +6,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .constants import DASHBOARD_PAGE_SIZE
+from .data_flow import (
+    DataFlowRecord,
+    append_data_flow_records,
+    build_sd_card_dashboard,
+    normalize_source_url,
+    parse_data_flow_payload,
+    read_sd_card_log_records,
+)
 from .models import ChickenCoop, Egg, ImportBatch
 from .management.commands.import_eggs_from_modbus import Command as ImportEggsFromModbusCommand
 
@@ -20,6 +28,7 @@ class EggModelTest(TestCase):
         self.assertIn('เบอร์ 2', egg.get_size_display())
 
 
+@override_settings(DATA_FLOW_LOG_PATH=Path('/tmp/egg-sorter-missing-data-flow-for-tests.log'))
 class EggReportViewTest(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
@@ -74,6 +83,93 @@ class EggReportViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['filtered_egg_count'], 1)
         self.assertEqual(list(response.context['all_eggs'])[0].code, 'FILTER-BIG-001')
+
+    def test_report_removes_big_egg_sections_and_adds_charts(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('egg_report'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'ไข่ฟองใหญ่')
+        self.assertNotContains(response, 'บันทึกไข่ไก่ใหม่')
+        self.assertNotContains(response, 'อ่านจาก data_flow.log')
+        self.assertContains(response, 'egg-size-chart')
+        self.assertContains(response, 'egg-timeline-chart')
+        self.assertContains(response, 'data-timeframe="week"')
+        self.assertContains(response, 'สัปดาห์')
+        self.assertContains(response, 'เดือน')
+        self.assertContains(response, 'ปี')
+        self.assertContains(response, 'Home')
+        self.assertContains(response, 'Data Information')
+        self.assertContains(response, 'theme-toggle-button')
+        self.assertContains(response, reverse('egg_dashboard_chart_data'))
+
+    def test_chart_data_requires_login(self):
+        response = self.client.get(reverse('egg_dashboard_chart_data'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response['Location'])
+
+    def test_chart_data_returns_size_distribution_and_timeline(self):
+        self.client.force_login(self.user)
+        Egg.objects.create(code='CHART-001', size=1, coop=self.coop)
+        Egg.objects.create(code='CHART-002', size=1, coop=self.coop)
+        Egg.objects.create(code='CHART-003', size=3, coop=self.coop)
+
+        response = self.client.get(reverse('egg_dashboard_chart_data'))
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn({'label': 'เบอร์ 1', 'value': 2}, data['sizeDistribution'])
+        self.assertIn({'label': 'เบอร์ 3', 'value': 1}, data['sizeDistribution'])
+        self.assertEqual(sum(point['value'] for point in data['timeline']), 3)
+
+
+class HomeDashboardViewTest(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='home-user',
+            password='pass12345',
+        )
+
+    def test_home_requires_login(self):
+        response = self.client.get(reverse('home_dashboard'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response['Location'])
+
+    def test_home_uses_latest_sd_card_data(self):
+        with TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / 'data_flow.log'
+            append_data_flow_records(output_path, [
+                DataFlowRecord(
+                    observed_at='2026-07-11T09:00:00+00:00',
+                    source_url='demo://dashboard',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['2026-07-11 14:22', '2', '30', '60', '90', '120', '150', '180', '210', '240', '1080', '75.0', '70.0', '65.0', '60.0', '55.0', '50.0', '45.0', '40.0', '60.0'],
+                )
+            ])
+
+            with override_settings(DATA_FLOW_LOG_PATH=output_path):
+                self.client.force_login(self.user)
+                response = self.client.get(reverse('home_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Home')
+        self.assertContains(response, 'Home Dashboard')
+        self.assertContains(response, 'Data Information')
+        self.assertContains(response, 'ข้อมูลตามเบอร์ไข่')
+        self.assertContains(response, 'bg-slate-100')
+        self.assertContains(response, 'theme-toggle-button')
+        self.assertContains(response, 'ไข่เบอร์ 00')
+        self.assertContains(response, 'จำนวนแผง')
+        self.assertContains(response, 'น้ำหนักเฉลี่ย')
+        self.assertContains(response, 'น้ำหนักรวม')
+        self.assertContains(response, 'เปอร์เซ็น')
+        self.assertContains(response, '1080')
+        self.assertContains(response, 'รวม Kg')
+        self.assertContains(response, '60')
 
 
 class ModbusViewTest(TestCase):
@@ -210,3 +306,106 @@ class EnsureDevAdminCommandTest(TestCase):
         self.assertTrue(user.is_staff)
         self.assertTrue(user.is_superuser)
         self.assertTrue(user.check_password('admin'))
+
+
+class SeedDemoDataCommandTest(TestCase):
+    def test_command_creates_repeatable_dashboard_demo_data(self):
+        with TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / 'data_flow.log'
+
+            call_command('seed_demo_data', '--data-flow-log', str(output_path), '--reset-demo')
+            first_egg_count = Egg.objects.filter(code__startswith='DEMO-').count()
+
+            call_command('seed_demo_data', '--data-flow-log', str(output_path))
+            records = read_sd_card_log_records(output_path, limit=50)
+
+        self.assertEqual(ChickenCoop.objects.filter(name__startswith='เล้าเดโม').count(), 3)
+        self.assertEqual(first_egg_count, 30)
+        self.assertEqual(Egg.objects.filter(code__startswith='DEMO-').count(), 30)
+        self.assertEqual(ImportBatch.objects.filter(source_name__startswith='Demo ').count(), 3)
+        self.assertGreaterEqual(len(records), 20)
+        self.assertGreater(records[0].total_eggs, 0)
+        self.assertEqual(records[0].source_url, 'demo://dashboard')
+
+
+class DataFlowListenerTest(TestCase):
+    def test_normalize_source_url_accepts_ip_or_url(self):
+        self.assertEqual(normalize_source_url('192.168.1.162'), 'http://192.168.1.162/')
+        self.assertEqual(normalize_source_url('http://192.168.1.162/'), 'http://192.168.1.162/')
+
+    def test_parse_data_flow_payload_reads_csv_like_lines(self):
+        rows = parse_data_flow_payload('EG001,1,coop-a\nEG002,2,coop-b\n')
+
+        self.assertEqual(rows, [
+            ['EG001', '1', 'coop-a'],
+            ['EG002', '2', 'coop-b'],
+        ])
+
+    def test_append_data_flow_records_writes_csv_style_log(self):
+        with TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / 'data_flow.log'
+            written_count = append_data_flow_records(output_path, [
+                DataFlowRecord(
+                    observed_at='2026-07-11T09:00:00+00:00',
+                    source_url='http://192.168.1.162/get-sd-data',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['Time', 'Round', 'X00', 'X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'g00', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'k7'],
+                ),
+                DataFlowRecord(
+                    observed_at='2026-07-11T09:00:00+00:00',
+                    source_url='http://192.168.1.162/get-sd-data',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['2026-07-11 14:22', '2', '73', '83', '93', '103', '113', '123', '133', '143', '864', '75.0', '70.0', '65.0', '60.0', '55.0', '50.0', '45.0', '40.0', '47.6'],
+                )
+            ])
+
+            contents = output_path.read_text(encoding='utf-8')
+            records = read_sd_card_log_records(output_path, limit=1)
+
+        self.assertEqual(written_count, 1)
+        self.assertIn('observed_at,source_url,status_code,content_type,recorded_at,round,egg_00_count', contents)
+        self.assertIn('2026-07-11 14:22,2,73,83,93,103,113,123,133,143,864,75.0,70.0,65.0,60.0,55.0,50.0,45.0,40.0,47.6', contents)
+        self.assertEqual(records[0].total_eggs, 864)
+        self.assertEqual(records[0].counts[0], {'label': '00', 'value': 73})
+        self.assertEqual(records[0].total_kg, '47.6')
+
+    def test_sd_card_dashboard_groups_timeline_by_selected_timeframe(self):
+        with TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / 'data_flow.log'
+            append_data_flow_records(output_path, [
+                DataFlowRecord(
+                    observed_at='2026-07-07T10:00:00+00:00',
+                    source_url='http://192.168.1.162/get-sd-data',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['2026-07-07 13:51', '1', '1', '2', '3', '4', '5', '6', '7', '8', '36', '75.0', '70.0', '65.0', '60.0', '55.0', '50.0', '45.0', '40.0', '2.0'],
+                ),
+                DataFlowRecord(
+                    observed_at='2026-07-08T10:00:00+00:00',
+                    source_url='http://192.168.1.162/get-sd-data',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['2026-07-08 09:42', '1', '10', '20', '30', '40', '50', '60', '70', '80', '360', '75.0', '70.0', '65.0', '60.0', '55.0', '50.0', '45.0', '40.0', '20.0'],
+                ),
+                DataFlowRecord(
+                    observed_at='2026-08-01T10:00:00+00:00',
+                    source_url='http://192.168.1.162/get-sd-data',
+                    status_code=200,
+                    content_type='text/csv',
+                    values=['2026-08-01 09:42', '1', '100', '200', '300', '400', '500', '600', '700', '800', '3600', '75.0', '70.0', '65.0', '60.0', '55.0', '50.0', '45.0', '40.0', '200.0'],
+                ),
+            ])
+
+            week_timeline = build_sd_card_dashboard(output_path, timeframe='week')['chartData']['timeline']
+            month_timeline = build_sd_card_dashboard(output_path, timeframe='month')['chartData']['timeline']
+            year_timeline = build_sd_card_dashboard(output_path, timeframe='year')['chartData']['timeline']
+
+        self.assertEqual(len(week_timeline), 7)
+        self.assertEqual(week_timeline[-1], {'label': '01/08', 'value': 3600})
+        self.assertEqual(len(month_timeline), 31)
+        self.assertEqual(month_timeline[0], {'label': '1', 'value': 3600})
+        self.assertEqual(len(year_timeline), 12)
+        self.assertEqual(year_timeline[6], {'label': 'Jul', 'value': 360})
+        self.assertEqual(year_timeline[7], {'label': 'Aug', 'value': 3600})

@@ -1,10 +1,21 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 
 from .forms import EggForm, ModbusSettingsForm, ProfileForm
 from .models import Profile
-from .services import get_egg_dashboard_context, get_modbus_context
+from .services import (
+    get_dashboard_chart_data,
+    get_egg_dashboard_context,
+    get_home_dashboard_context,
+    get_modbus_context,
+)
+
+
+@login_required
+def home_dashboard_view(request):
+    return render(request, "home_dashboard.html", get_home_dashboard_context())
 
 
 @login_required
@@ -21,6 +32,11 @@ def egg_report_view(request):
 
     context = get_egg_dashboard_context(request.GET, form)
     return render(request, "egg_report.html", context)
+
+
+@login_required
+def egg_dashboard_chart_data_view(request):
+    return JsonResponse(get_dashboard_chart_data(timeframe=request.GET.get("timeframe")))
 
 
 def about_view(request):

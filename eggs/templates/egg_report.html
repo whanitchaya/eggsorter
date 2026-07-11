@@ -11,8 +11,10 @@
             <p class="text-sm text-slate-500 mt-1">ดูภาพรวม บันทึกไข่ใหม่ และตรวจสอบรายการล่าสุดได้ในหน้าเดียว</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'home_dashboard' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">Home</a>
+            <a href="{% url 'egg_report' %}" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm transition-all shadow-sm">Data Information</a>
             <a href="{% url 'modbus' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">Modbus RS485</a>
-            <a href="{% url 'profile' %}" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm transition-all shadow-sm">โปรไฟล์ของฉัน</a>
+            <a href="{% url 'profile' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">โปรไฟล์ของฉัน</a>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">ออกจากระบบ</button>
@@ -23,16 +25,11 @@
 {% endblock %}
 
 {% block content %}
-<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">ไข่ทั้งหมด</p>
-        <p class="text-3xl font-bold text-slate-800 mt-1">{{ total_eggs }}</p>
-        <p class="text-xs text-slate-400 mt-1">ฟองที่บันทึกในระบบ</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-sm text-slate-500">ไข่ฟองใหญ่</p>
-        <p class="text-3xl font-bold text-emerald-700 mt-1">{{ big_egg_count }}</p>
-        <p class="text-xs text-slate-400 mt-1">เบอร์ 0, 1 และ 2</p>
+        <p class="text-3xl font-bold text-slate-800 mt-1">{{ display_total_eggs }}</p>
+        <p class="text-xs text-slate-400 mt-1">{% if sd_card_dashboard.latest %}ข้อมูลล่าสุดจาก SD Card{% else %}ฟองที่บันทึกในระบบ{% endif %}</p>
     </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-sm text-slate-500">เล้าในระบบ</p>
@@ -44,29 +41,13 @@
 <section class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
     <aside class="space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <h2 class="text-lg font-bold text-slate-800">บันทึกไข่ไก่ใหม่</h2>
-            <p class="text-sm text-slate-500 mt-1 mb-4">เลือกเล้าและเบอร์ไข่ ระบบจะสร้างรหัสให้อัตโนมัติ</p>
-
-            <form method="post" class="space-y-4">
-                {% csrf_token %}
-                <div>
-                    <label class="text-sm font-medium text-slate-600 block mb-1">มาจากเล้า</label>
-                    {{ egg_form.coop }}
-                    {% for error in egg_form.coop.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-slate-600 block mb-1">ขนาด/เบอร์ไข่</label>
-                    {{ egg_form.size }}
-                    {% for error in egg_form.size.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
-                </div>
-                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-all">บันทึกรายการ</button>
-            </form>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
             <h3 class="text-sm font-semibold text-slate-700 mb-3">สรุปตามเบอร์ไข่</h3>
+            <div class="mb-4">
+                <canvas id="egg-size-chart" class="w-full h-48" height="192" aria-label="กราฟวงกลมสรุปตามเบอร์ไข่"></canvas>
+                <p id="egg-size-chart-empty" class="hidden text-sm text-slate-400">ยังไม่มีข้อมูลสำหรับสรุป</p>
+            </div>
             <div class="space-y-2">
-                {% for item in size_summary %}
+                {% for item in display_size_summary %}
                     <div class="flex items-center justify-between text-sm bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
                         <span class="text-slate-600">เบอร์ {{ item.size }}</span>
                         <span class="font-semibold text-slate-800">{{ item.total }} ฟอง</span>
@@ -130,27 +111,29 @@
                 </div>
             </div>
         {% endif %}
+
+        <div class="mt-6 border-t border-slate-200 pt-5">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-700">แนวโน้มการบันทึกไข่ล่าสุด</h3>
+                    <p class="text-xs text-slate-400">อัปเดตจากข้อมูลในระบบอัตโนมัติ หน่วย: <span id="egg-trend-unit">วัน</span></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1" aria-label="เลือกช่วงเวลา">
+                        {% for option in chart_timeframe_options %}
+                            <button type="button" class="egg-timeframe-button rounded-md px-3 py-1.5 text-xs font-semibold transition-colors {% if chart_timeframe == option.value %}bg-slate-800 text-white shadow-sm{% else %}text-slate-500 hover:text-slate-800{% endif %}" data-timeframe="{{ option.value }}" data-unit="{{ option.unit }}" aria-pressed="{% if chart_timeframe == option.value %}true{% else %}false{% endif %}">{{ option.label }}</button>
+                        {% endfor %}
+                    </div>
+                    <p id="egg-trend-status" class="text-xs text-slate-400"></p>
+                </div>
+            </div>
+            <canvas id="egg-timeline-chart" class="w-full h-56" height="224" data-url="{% url 'egg_dashboard_chart_data' %}" data-timeframe="{{ chart_timeframe }}" aria-label="กราฟเส้นข้อมูลไข่ล่าสุด"></canvas>
+            <p id="egg-timeline-empty" class="hidden text-sm text-slate-400 text-center py-8">ยังไม่มีข้อมูลสำหรับแสดงแนวโน้ม</p>
+        </div>
     </div>
 </section>
 
-<section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-        <h2 class="text-lg font-bold text-slate-800 mb-3">ไข่ฟองใหญ่ล่าสุด</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {% for egg in big_eggs %}
-                <div class="flex items-center justify-between gap-3 text-sm bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <div>
-                        <p class="font-semibold text-slate-800">{{ egg.coop.name|default:"ไม่ระบุเล้า" }}</p>
-                        <p class="text-xs text-slate-500">{{ egg.created_at|date:"d/m/Y H:i" }}</p>
-                    </div>
-                    <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2 py-1 rounded border border-emerald-200">{{ egg.get_size_display }}</span>
-                </div>
-            {% empty %}
-                <p class="text-sm text-slate-400">ยังไม่มีข้อมูลไข่ไก่คัดเกรดฟองใหญ่</p>
-            {% endfor %}
-        </div>
-    </div>
-
+<section>
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div class="flex items-center justify-between gap-3 mb-4">
             <h2 class="text-lg font-bold text-slate-800">ประวัติการนำเข้าล่าสุด</h2>
@@ -182,4 +165,221 @@
         </div>
     </div>
 </section>
+
+{{ dashboard_chart_data|json_script:"dashboard-chart-data" }}
+<script>
+    (function () {
+        const palette = ["#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#8b5cf6", "#14b8a6", "#64748b"];
+        const initialDataElement = document.getElementById("dashboard-chart-data");
+        const initialData = initialDataElement ? JSON.parse(initialDataElement.textContent) : { sizeDistribution: [], timeline: [] };
+        let currentData = initialData;
+        const sizeCanvas = document.getElementById("egg-size-chart");
+        const sizeEmpty = document.getElementById("egg-size-chart-empty");
+        const timelineCanvas = document.getElementById("egg-timeline-chart");
+        const timelineEmpty = document.getElementById("egg-timeline-empty");
+        const trendStatus = document.getElementById("egg-trend-status");
+        const trendUnit = document.getElementById("egg-trend-unit");
+        const timeframeButtons = document.querySelectorAll(".egg-timeframe-button");
+        let selectedTimeframe = timelineCanvas.dataset.timeframe || "week";
+
+        function setupCanvas(canvas) {
+            const ratio = window.devicePixelRatio || 1;
+            const bounds = canvas.getBoundingClientRect();
+            canvas.width = Math.max(1, Math.floor(bounds.width * ratio));
+            canvas.height = Math.max(1, Math.floor(bounds.height * ratio));
+            const context = canvas.getContext("2d");
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            return { context, width: bounds.width, height: bounds.height };
+        }
+
+        function toggleEmpty(canvas, message, isEmpty) {
+            canvas.classList.toggle("hidden", isEmpty);
+            message.classList.toggle("hidden", !isEmpty);
+        }
+
+        function drawPieChart(entries) {
+            const total = entries.reduce((sum, item) => sum + item.value, 0);
+            toggleEmpty(sizeCanvas, sizeEmpty, total === 0);
+            if (!total) return;
+
+            const { context, width, height } = setupCanvas(sizeCanvas);
+            context.clearRect(0, 0, width, height);
+            const radius = Math.min(width, height) * 0.34;
+            const centerX = width * 0.34;
+            const centerY = height * 0.5;
+            let start = -Math.PI / 2;
+
+            entries.forEach((item, index) => {
+                const angle = (item.value / total) * Math.PI * 2;
+                context.beginPath();
+                context.moveTo(centerX, centerY);
+                context.arc(centerX, centerY, radius, start, start + angle);
+                context.closePath();
+                context.fillStyle = palette[index % palette.length];
+                context.fill();
+                start += angle;
+            });
+
+            context.beginPath();
+            context.arc(centerX, centerY, radius * 0.52, 0, Math.PI * 2);
+            context.fillStyle = "#ffffff";
+            context.fill();
+            context.fillStyle = "#0f172a";
+            context.font = "700 20px Sarabun, sans-serif";
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+            context.fillText(total.toString(), centerX, centerY - 6);
+            context.fillStyle = "#94a3b8";
+            context.font = "500 11px Sarabun, sans-serif";
+            context.fillText("ฟอง", centerX, centerY + 14);
+
+            const legendX = width * 0.66;
+            const legendStartY = Math.max(20, centerY - entries.length * 12);
+            entries.forEach((item, index) => {
+                const y = legendStartY + index * 24;
+                context.fillStyle = palette[index % palette.length];
+                context.fillRect(legendX, y - 7, 10, 10);
+                context.fillStyle = "#475569";
+                context.font = "500 12px Sarabun, sans-serif";
+                context.textAlign = "left";
+                context.fillText(`${item.label} ${item.value}`, legendX + 18, y);
+            });
+        }
+
+        function drawLineChart(points) {
+            const total = points.reduce((sum, item) => sum + item.value, 0);
+            toggleEmpty(timelineCanvas, timelineEmpty, points.length === 0 || total === 0);
+            if (!points.length || total === 0) return;
+
+            const { context, width, height } = setupCanvas(timelineCanvas);
+            context.clearRect(0, 0, width, height);
+            const padding = { top: 18, right: 18, bottom: 34, left: 42 };
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+            const maxValue = Math.max(...points.map((point) => point.value), 1);
+            const xStep = points.length > 1 ? chartWidth / (points.length - 1) : 0;
+
+            context.strokeStyle = "#e2e8f0";
+            context.lineWidth = 1;
+            context.font = "500 11px Sarabun, sans-serif";
+            context.fillStyle = "#94a3b8";
+            context.textAlign = "right";
+            context.textBaseline = "middle";
+            for (let i = 0; i <= 3; i += 1) {
+                const value = Math.round((maxValue / 3) * i);
+                const y = padding.top + chartHeight - (chartHeight / 3) * i;
+                context.beginPath();
+                context.moveTo(padding.left, y);
+                context.lineTo(width - padding.right, y);
+                context.stroke();
+                context.fillText(value.toString(), padding.left - 8, y);
+            }
+
+            const coordinates = points.map((point, index) => ({
+                x: padding.left + (points.length > 1 ? xStep * index : chartWidth / 2),
+                y: padding.top + chartHeight - (point.value / maxValue) * chartHeight,
+                label: point.label,
+                value: point.value,
+            }));
+
+            const gradient = context.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+            gradient.addColorStop(0, "rgba(245, 158, 11, 0.28)");
+            gradient.addColorStop(1, "rgba(245, 158, 11, 0)");
+            context.beginPath();
+            coordinates.forEach((point, index) => {
+                if (index === 0) context.moveTo(point.x, point.y);
+                else context.lineTo(point.x, point.y);
+            });
+            context.lineTo(coordinates[coordinates.length - 1].x, height - padding.bottom);
+            context.lineTo(coordinates[0].x, height - padding.bottom);
+            context.closePath();
+            context.fillStyle = gradient;
+            context.fill();
+
+            context.beginPath();
+            coordinates.forEach((point, index) => {
+                if (index === 0) context.moveTo(point.x, point.y);
+                else context.lineTo(point.x, point.y);
+            });
+            context.strokeStyle = "#f59e0b";
+            context.lineWidth = 3;
+            context.lineJoin = "round";
+            context.lineCap = "round";
+            context.stroke();
+
+            coordinates.forEach((point) => {
+                context.beginPath();
+                context.arc(point.x, point.y, 4, 0, Math.PI * 2);
+                context.fillStyle = "#ffffff";
+                context.fill();
+                context.strokeStyle = "#f59e0b";
+                context.lineWidth = 2;
+                context.stroke();
+            });
+
+            context.fillStyle = "#64748b";
+            context.textAlign = "center";
+            context.textBaseline = "top";
+            coordinates.forEach((point, index) => {
+                if (index % Math.ceil(coordinates.length / 6) === 0 || index === coordinates.length - 1) {
+                    context.fillText(point.label, point.x, height - padding.bottom + 12);
+                }
+            });
+        }
+
+        function renderCharts(data) {
+            currentData = data;
+            drawPieChart(data.sizeDistribution || []);
+            drawLineChart(data.timeline || []);
+        }
+
+        function setActiveTimeframe(timeframe) {
+            selectedTimeframe = timeframe;
+            timelineCanvas.dataset.timeframe = timeframe;
+            timeframeButtons.forEach((button) => {
+                const isActive = button.dataset.timeframe === timeframe;
+                button.setAttribute("aria-pressed", isActive ? "true" : "false");
+                button.classList.toggle("bg-slate-800", isActive);
+                button.classList.toggle("text-white", isActive);
+                button.classList.toggle("shadow-sm", isActive);
+                button.classList.toggle("text-slate-500", !isActive);
+                button.classList.toggle("hover:text-slate-800", !isActive);
+                if (isActive && trendUnit) {
+                    trendUnit.textContent = button.dataset.unit || "วัน";
+                }
+            });
+        }
+
+        async function refreshCharts() {
+            if (!timelineCanvas.dataset.url) return;
+            try {
+                const url = new URL(timelineCanvas.dataset.url, window.location.origin);
+                url.searchParams.set("timeframe", selectedTimeframe);
+                const response = await fetch(url.toString(), {
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    credentials: "same-origin",
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                renderCharts(data);
+                if (trendStatus) {
+                    trendStatus.textContent = `อัปเดตล่าสุด ${new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}`;
+                }
+            } catch (error) {
+                if (trendStatus) trendStatus.textContent = "รออัปเดตข้อมูล";
+            }
+        }
+
+        renderCharts(initialData);
+        setActiveTimeframe(selectedTimeframe);
+        timeframeButtons.forEach((button) => {
+            button.addEventListener("click", function () {
+                setActiveTimeframe(button.dataset.timeframe || "week");
+                refreshCharts();
+            });
+        });
+        window.addEventListener("resize", function () { renderCharts(currentData); });
+        window.setInterval(refreshCharts, 10000);
+    })();
+</script>
 {% endblock %}

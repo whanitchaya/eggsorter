@@ -22,6 +22,11 @@ db.sqlite3
 staticfiles/
 media/
 *.log
+logs/*
+!logs/.gitkeep
+debug/*
+!debug/.gitkeep
+!debug/README.md
 
 # Secrets and local environment
 .env

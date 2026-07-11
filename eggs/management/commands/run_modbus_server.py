@@ -1,3 +1,5 @@
+import logging
+
 from django.core.management.base import BaseCommand
 from eggs.models import Egg
 
@@ -10,7 +12,10 @@ from pymodbus.context import ModbusSlaveContext, ModbusServerContext
 
 # สำหรับข้อมูลอุปกรณ์
 from pymodbus.device import ModbusDeviceIdentification
-# คลาสจำลอง Data Block เพื่ออัปเดตข้อมูลจาก Django Real-time
+
+
+logger = logging.getLogger(__name__)
+
 
 class LiveEggDataBlock(ModbusSequentialDataBlock):
     def __init__(self, address, values):
@@ -20,27 +25,39 @@ class LiveEggDataBlock(ModbusSequentialDataBlock):
         try:
             total_eggs = Egg.objects.count()
             size_1_count = Egg.objects.filter(size=1).count()
-            
-            print(f"📡 Modbus Request: ยอดรวม {total_eggs} ฟอง, เบอร์ 1 ยอดรวม {size_1_count} ฟอง")
-            
+
+            logger.info(
+                "Modbus request: total eggs=%s, size 1 eggs=%s",
+                total_eggs,
+                size_1_count,
+            )
+
             self.values[0] = total_eggs
             self.values[1] = size_1_count
-            
+
         except Exception as e:
-            print(f"❌ Error: {e}")
-            
+            logger.exception("Unable to update Modbus register values: %s", e)
+
         return super().getValues(address, count)
+
 
 class Command(BaseCommand):
     help = 'รัน Modbus RTU (RS485) Server สำหรับ Python 3.14+'
 
+    def add_arguments(self, parser):
+        parser.add_argument('--port', default='/dev/ttyUSB0', help='Serial port เช่น /dev/ttyUSB0')
+        parser.add_argument('--slave-id', type=int, default=1, help='Modbus slave id')
+        parser.add_argument('--baudrate', type=int, default=9600)
+        parser.add_argument('--parity', default='N')
+        parser.add_argument('--stopbits', type=int, default=1)
+        parser.add_argument('--bytesize', type=int, default=8)
+        parser.add_argument('--timeout', type=float, default=1.0)
+
     def handle(self, *args, **options):
-        # 🔴 สำหรับ Mac/Linux พอร์ต RS485 มักจะเป็น '/dev/ttyUSB0' หรือ '/dev/tty.usbserial-xxx'
-        # ลองเช็กใน Terminal ด้วยคำสั่ง ls /dev/tty.* ดูครับ
-        PORT_NAME = '/dev/ttyUSB0' 
-        SLAVE_ID = 1
-        
-        print(f"🚀 กำลังสตาร์ท Modbus RTU Server บนพอร์ต {PORT_NAME} (Slave ID: {SLAVE_ID})...")
+        self.stdout.write(self.style.SUCCESS(
+            f"Starting Modbus RTU server on {options['port']} "
+            f"(slave id: {options['slave_id']})"
+        ))
 
         # ประกาศคลังเก็บข้อมูลใน Holding Register (hr)
         store = ModbusSlaveContext(
@@ -58,10 +75,10 @@ class Command(BaseCommand):
         StartSerialServer(
             context=context,
             identity=identity,
-            port=PORT_NAME,
-            baudrate=9600,
-            parity='N',
-            stopbits=1,
-            bytesize=8,
-            timeout=1
+            port=options['port'],
+            baudrate=options['baudrate'],
+            parity=options['parity'],
+            stopbits=options['stopbits'],
+            bytesize=options['bytesize'],
+            timeout=options['timeout'],
         )
