@@ -13,42 +13,48 @@
         body { font-family: 'Sarabun', sans-serif; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-100 p-4 md:p-8 text-slate-800">
-    <main class="mx-auto max-w-6xl space-y-6">
-        <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+<body class="min-h-screen bg-slate-100 px-3 py-4 text-slate-800 sm:px-4 md:p-8">
+    <main class="mx-auto w-full max-w-6xl space-y-5 md:space-y-6">
+        <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 md:p-6">
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                     <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide">Egg Sorter Dashboard</p>
-                    <h1 class="mt-1 text-2xl md:text-3xl font-bold text-slate-800">Home Dashboard</h1>
+                    <h1 class="mt-1 text-2xl font-bold text-slate-800 md:text-3xl">Home Dashboard</h1>
                     <p class="mt-1 text-sm text-slate-500">ภาพรวมข้อมูลล่าสุดจาก SD Card สำหรับตรวจหน้างาน</p>
                 </div>
-                <nav class="flex flex-wrap items-center gap-2" aria-label="Primary">
-                    <a href="{% url 'home_dashboard' %}" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm transition-all shadow-sm">Home</a>
-                    <a href="{% url 'egg_report' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">Data Information</a>
+                <nav class="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:flex sm:flex-wrap" aria-label="Primary">
+                    <a href="{% url 'home_dashboard' %}" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2 px-4 rounded-xl text-sm text-center transition-all shadow-sm">Home</a>
+                    <a href="{% url 'egg_report' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-3 rounded-xl text-sm text-center transition-all">Data Information</a>
                     {% include "includes/theme_toggle.html" %}
                 </nav>
             </div>
         </header>
 
-        <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <p class="text-sm text-slate-500">รวมฟอง</p>
-                <p class="mt-1 text-3xl font-bold text-slate-800">{{ home_totals.total_eggs }}</p>
-                <p class="mt-1 text-xs text-slate-400">จำนวนไข่ทั้งหมดล่าสุด</p>
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm md:p-5">
+                <div class="flex items-end justify-between gap-3 sm:block">
+                    <p class="text-sm text-slate-500">รวมฟอง</p>
+                    <p class="mt-1 text-3xl font-bold leading-none text-slate-800">{{ home_totals.total_eggs }}</p>
+                </div>
+                <p class="mt-2 text-xs text-slate-400">จำนวนไข่ทั้งหมดล่าสุด</p>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <p class="text-sm text-slate-500">รวมแผง</p>
-                <p class="mt-1 text-3xl font-bold text-amber-600">{{ home_totals.total_trays }}</p>
-                <p class="mt-1 text-xs text-slate-400">คำนวณจาก 30 ฟองต่อแผง</p>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm md:p-5">
+                <div class="flex items-end justify-between gap-3 sm:block">
+                    <p class="text-sm text-slate-500">รวมแผง</p>
+                    <p class="mt-1 text-3xl font-bold leading-none text-amber-600">{{ home_totals.total_trays }}</p>
+                </div>
+                <p class="mt-2 text-xs text-slate-400">คำนวณจาก 30 ฟองต่อแผง</p>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <p class="text-sm text-slate-500">รวม Kg</p>
-                <p class="mt-1 text-3xl font-bold text-emerald-700">{{ home_totals.total_kg }}</p>
-                <p class="mt-1 text-xs text-slate-400">น้ำหนักรวมจาก SD Card</p>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm md:p-5">
+                <div class="flex items-end justify-between gap-3 sm:block">
+                    <p class="text-sm text-slate-500">รวม Kg</p>
+                    <p class="mt-1 text-3xl font-bold leading-none text-emerald-700">{{ home_totals.total_kg }}</p>
+                </div>
+                <p class="mt-2 text-xs text-slate-400">น้ำหนักรวมจาก SD Card</p>
             </div>
         </section>
 
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
             <div class="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                 <div>
                     <h2 class="text-lg font-bold text-slate-800">ข้อมูลตามเบอร์ไข่</h2>
@@ -61,7 +67,36 @@
                 {% endif %}
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <div class="space-y-3 md:hidden">
+                {% for row in home_rows %}
+                    <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div class="mb-3 flex items-center justify-between gap-3">
+                            <h3 class="text-base font-bold text-slate-800">ไข่เบอร์ {{ row.size }}</h3>
+                            <p class="text-2xl font-bold leading-none text-slate-800">{{ row.count }}</p>
+                        </div>
+                        <dl class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <dt class="text-xs text-slate-400">จำนวนแผง</dt>
+                                <dd class="font-semibold text-amber-600">{{ row.tray_count }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-400">เปอร์เซ็นต์</dt>
+                                <dd class="font-semibold text-slate-800">{{ row.percent }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-400">น้ำหนักเฉลี่ย</dt>
+                                <dd class="font-medium text-slate-700">{{ row.average_weight }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-400">น้ำหนักรวม</dt>
+                                <dd class="font-semibold text-emerald-700">{{ row.total_weight }}</dd>
+                            </div>
+                        </dl>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
                 <table class="w-full text-sm text-left text-slate-600">
                     <thead class="text-xs text-white uppercase bg-amber-500">
                         <tr>

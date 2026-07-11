@@ -25,16 +25,20 @@
 {% endblock %}
 
 {% block content %}
-<section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-sm text-slate-500">ไข่ทั้งหมด</p>
-        <p class="text-3xl font-bold text-slate-800 mt-1">{{ display_total_eggs }}</p>
-        <p class="text-xs text-slate-400 mt-1">{% if sd_card_dashboard.latest %}ข้อมูลล่าสุดจาก SD Card{% else %}ฟองที่บันทึกในระบบ{% endif %}</p>
+<section class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm md:p-5">
+        <div class="flex items-end justify-between gap-3 md:block">
+            <p class="text-sm text-slate-500">ไข่ทั้งหมด</p>
+            <p class="text-3xl font-bold leading-none text-slate-800 md:mt-1">{{ display_total_eggs }}</p>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">{% if sd_card_dashboard.latest %}ข้อมูลล่าสุดจาก SD Card{% else %}ฟองที่บันทึกในระบบ{% endif %}</p>
     </div>
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <p class="text-sm text-slate-500">เล้าในระบบ</p>
-        <p class="text-3xl font-bold text-amber-600 mt-1">{{ coop_count }}</p>
-        <p class="text-xs text-slate-400 mt-1">จัดการเพิ่มได้ใน Admin</p>
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm md:p-5">
+        <div class="flex items-end justify-between gap-3 md:block">
+            <p class="text-sm text-slate-500">เล้าในระบบ</p>
+            <p class="text-3xl font-bold leading-none text-amber-600 md:mt-1">{{ coop_count }}</p>
+        </div>
+        <p class="text-xs text-slate-400 mt-2">จัดการเพิ่มได้ใน Admin</p>
     </div>
 </section>
 
@@ -75,7 +79,24 @@
             <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white font-medium py-2.5 px-4 rounded-lg text-sm">ค้นหา</button>
         </form>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <div class="space-y-3 md:hidden">
+            {% for egg in all_eggs %}
+                <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs text-slate-400">มาจากเล้า</p>
+                            <h3 class="mt-1 text-base font-semibold text-slate-800">{{ egg.coop.name|default:"- ไม่ระบุเล้า -" }}</h3>
+                        </div>
+                        <p class="shrink-0 text-right text-xs text-slate-500">{{ egg.created_at|date:"d/m/Y" }}<br>{{ egg.created_at|date:"H:i" }}</p>
+                    </div>
+                    <span class="inline-flex max-w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800">{{ egg.get_size_display }}</span>
+                </article>
+            {% empty %}
+                <div class="rounded-xl border border-slate-200 bg-slate-50 px-5 py-8 text-center text-sm text-slate-400">ยังไม่มีข้อมูลไข่ไก่ในระบบ</div>
+            {% endfor %}
+        </div>
+
+        <div class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
             <table class="w-full text-sm text-left text-slate-600">
                 <thead class="text-xs text-white uppercase bg-amber-500">
                     <tr>
@@ -139,7 +160,33 @@
             <h2 class="text-lg font-bold text-slate-800">ประวัติการนำเข้าล่าสุด</h2>
             <a href="{% url 'modbus' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-medium py-2 px-4 rounded-xl text-sm transition-all">ตั้งค่า Modbus</a>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <div class="space-y-3 md:hidden">
+            {% for import_batch in recent_imports %}
+                <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs text-slate-400">เวลา</p>
+                            <p class="mt-1 font-semibold text-slate-800">{{ import_batch.imported_at|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800">{{ import_batch.get_status_display }}</span>
+                    </div>
+                    <dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                            <dt class="text-xs text-slate-400">สำเร็จ</dt>
+                            <dd class="font-semibold text-emerald-700">{{ import_batch.created_count }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-400">ผิดพลาด</dt>
+                            <dd class="font-semibold text-red-600">{{ import_batch.error_count }}</dd>
+                        </div>
+                    </dl>
+                </article>
+            {% empty %}
+                <div class="rounded-xl border border-slate-200 bg-slate-50 px-5 py-8 text-center text-sm text-slate-400">ยังไม่มีประวัติการนำเข้า</div>
+            {% endfor %}
+        </div>
+
+        <div class="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
             <table class="w-full text-sm text-left text-slate-600">
                 <thead class="text-xs text-white uppercase bg-slate-700">
                     <tr>

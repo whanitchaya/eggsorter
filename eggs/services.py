@@ -1,4 +1,5 @@
 from shlex import quote
+from math import ceil
 from pathlib import Path
 
 from django.conf import settings
@@ -146,7 +147,7 @@ def build_home_dashboard_rows(record):
         rows.append({
             "size": count_item["label"],
             "count": count,
-            "tray_count": _format_dashboard_number(count / 30),
+            "tray_count": _format_tray_count(count),
             "average_weight": _format_dashboard_number(average_weight),
             "total_weight": _format_dashboard_number(total_weight),
             "percent": _format_dashboard_number(percent),
@@ -164,9 +165,13 @@ def build_home_dashboard_totals(record):
 
     return {
         "total_eggs": record.total_eggs,
-        "total_trays": _format_dashboard_number(record.total_eggs / 30),
+        "total_trays": _format_tray_count(record.total_eggs),
         "total_kg": _format_dashboard_number(float(record.total_kg)),
     }
+
+
+def _format_tray_count(egg_count):
+    return str(ceil(egg_count / 30)) if egg_count else "0"
 
 
 def _format_dashboard_number(value):
